@@ -7,15 +7,6 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function setTheme(t) { // 'auto', 'light' ou 'dark'
-  const r = document.documentElement;
-  try {
-    if (t === 'auto') { delete r.dataset.theme; localStorage.removeItem('theme'); }
-    else { r.dataset.theme = t; localStorage.setItem('theme', t); }
-  } catch { /* stockage indisponible */ }
-}
-const curTheme = () => { try { return localStorage.getItem('theme') || 'auto'; } catch { return 'auto'; } };
-
 async function api(path, { method = 'GET', body } = {}) {
   const opts = { method, credentials: 'same-origin' };
   if (method !== 'GET') { opts.headers = { 'Content-Type': 'application/json' }; opts.body = JSON.stringify(body ?? {}); }
@@ -223,7 +214,7 @@ async function activityView(id) {
       <div class="stack" style="gap:8px"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 class="h2">Places</h2>
         <div class="muted"><span class="display" style="font-size:20px;color:var(--ink)">${placesText(a)}</span> · ${left}</div></div>
         ${a.max_places ? `<div class="bar lg"><i style="width:${pct}%"></i></div>` : ''}</div>
-      ${a.description ? `<div class="stack" style="gap:6px"><h2 class="h2">Description</h2><p style="line-height:22px;color:#3A3848;overflow-wrap:anywhere">${esc(a.description)}</p></div>` : ''}
+      ${a.description ? `<div class="stack" style="gap:6px"><h2 class="h2">Description</h2><p style="line-height:22px;color:var(--text2);overflow-wrap:anywhere">${esc(a.description)}</p></div>` : ''}
       <div class="stack" style="gap:10px"><h2 class="h2">Participants</h2><div class="people">
         ${a.participants.map((p) => `<button class="person" data-act="person" data-id="${p.id}" data-name="${esc(p.name)}" aria-label="${esc(p.name)}, ${esc(p.formation)}">${avatar(p)}<b>${esc(p.name)}</b><span>${esc(p.formation)}</span></button>`).join('')}</div></div>
       <div class="stack" style="gap:8px"><h2 class="h2">Discussion</h2><div id="chat"></div></div>
@@ -314,9 +305,6 @@ async function meView() {
     <div class="stack" style="gap:10px"><h2 class="kicker">Activités</h2><div class="panel">
       <a class="line" href="#/mine" onclick="state.mineTab='joined'">Activités rejointes<span class="end">${icon('chev', 20)}</span></a>
       <a class="line" href="#/mine" onclick="state.mineTab='created'">Activités créées<span class="end">${icon('chev', 20)}</span></a></div></div>
-    <div class="stack" style="gap:10px"><h2 class="kicker">Apparence</h2><div class="seg" role="group">
-      ${[['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']].map(([v, l]) =>
-        `<button data-act="theme" data-v="${v}" class="${curTheme() === v ? 'on' : ''}" aria-pressed="${curTheme() === v}">${l}</button>`).join('')}</div></div>
     <div class="stack" style="gap:10px"><h2 class="kicker">Sécurité</h2><div class="panel">
       <button class="line" data-act="blocked">Utilisateurs bloqués<span class="end">${icon('chev', 20)}</span></button>
       <button class="line" data-act="rules">Règles d'utilisation<span class="end">${icon('chev', 20)}</span></button>
@@ -350,7 +338,7 @@ function welcomeView() {
       ${wcard('sport', 0, 'Bowling', 'Vendredi · 19h00 · 6 / 10', 'left:28px;top:92px;transform:rotate(-4deg)')}
       ${wcard('cafe', 1, 'Café', 'Mardi · 17h30 · 4 participants', 'left:96px;top:166px;transform:rotate(3deg)')}
       ${wcard('cinema', 3, 'Cinéma', 'Samedi · 20h00 · 7 / 10', 'left:34px;top:240px;transform:rotate(-2deg)')}</div>
-    <div class="stack" style="flex:1;padding:28px 24px 0;gap:12px"><h1 style="font-size:32px;line-height:38px">Fais des trucs avec d'autres étudiants.</h1>
+    <div class="stack" style="flex:1;padding:28px 24px 0;gap:12px"><h1 style="font-size:32px;line-height:38px">**Rencontre du monde, partage des moments et vis des expériences avec d’autres étudiants !**.</h1>
       <p class="muted" style="font-size:16px;line-height:24px">Crée une activité ou rejoins celle d'un autre étudiant de l'IUT 2. Tu les connais déjà ou pas, peu importe.</p></div>
     <div class="auth-foot"><a class="btn" href="#/register" style="min-height:54px">Créer un compte</a>
       <a class="btn ghost" href="#/login" style="min-height:54px;font-size:16px">J'ai déjà un compte</a>
@@ -426,7 +414,6 @@ const A = window.__actions = {
   'pick-cat': (el) => { window.__form.category = el.dataset.v; $('#cats').querySelectorAll('.chip').forEach((c) => { const on = c === el; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); }); },
   'pick-places': (el) => { window.__form.places = el.dataset.v; $('#places').querySelectorAll('.chip').forEach((c) => { const on = c === el; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
     const o = $('#f-other'); o.hidden = el.dataset.v !== 'other'; if (!o.hidden) o.focus(); },
-  theme: (el) => { setTheme(el.dataset.v); meView(); },
   logout: async () => { await api('/logout', { method: 'POST' }).catch(() => {}); state.user = null; notifSeen = null; setBadge(0); go('/welcome'); },
   edit: () => go('/edit/' + window.__activity.id),
   share: async () => {
@@ -437,7 +424,7 @@ const A = window.__actions = {
   },
   'close-sheet-btn': () => closeSheet(),
   'ask-join': () => { const a = window.__activity, d = new Date(a.starts_at);
-    openSheet(`<h2>Rejoindre « ${esc(a.title)} » ?</h2><p style="line-height:22px;color:#3A3848">${fullDate(d)} · ${fmtTime(d)}<br>${esc(a.place)}</p>
+    openSheet(`<h2>Rejoindre « ${esc(a.title)} » ?</h2><p style="line-height:22px;color:var(--text2)">${fullDate(d)} · ${fmtTime(d)}<br>${esc(a.place)}</p>
       <p class="muted">Tu pourras discuter avec les participants et quitter l'activité à tout moment.</p>
       <button class="btn" data-act="join">Confirmer</button><button class="btn ghost" data-act="close-sheet-btn">Annuler</button>`); },
   join: async () => { try { await api(`/activities/${window.__activity.id}/join`, { method: 'POST' }); closeSheet(); toast('Tu participes !'); route(); } catch (e) { closeSheet(); fail(e); route(); } },
@@ -493,7 +480,7 @@ const PRIVACY_HTML = (contact) => `<h2>Confidentialité et mes données</h2>
   <p><b>Qui voit quoi :</b> les autres étudiants voient ton prénom et ta formation. Ton e-mail n'est jamais affiché aux autres. Seuls les participants d'une activité lisent sa discussion. Les administrateurs peuvent consulter les données pour la modération (signalements, comptes bannis).</p>
   <p><b>Combien de temps :</b> tant que ton compte existe. Tu peux le supprimer à tout moment depuis ton profil : ton compte, tes participations, tes messages et tes signalements sont alors effacés, et les activités à venir que tu organisais sont annulées (les participants sont prévenus). Les connexions expirent au bout de 30 jours.</p>
   <p><b>Hébergement :</b> les données sont stockées chez des prestataires techniques (base de données Supabase, hébergement du site, envoi d'e-mails) qui peuvent être situés hors de France.</p>
-  ${contact ? `<p><b>Contact :</b> ${esc(contact)}</p>` : ''}
+ </p>
   <p><b>Sécurité :</b> si une personne ou une activité te met mal à l'aise, signale-la ou bloque-la depuis l'appli. Retrouve-toi toujours dans un lieu public.</p></div>
   <button class="btn ghost" data-act="close-sheet-btn">Fermer</button>`;
 A.privacy = async () => {
