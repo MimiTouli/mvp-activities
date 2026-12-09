@@ -1,0 +1,22 @@
+{
+  "name": "activites-etudiantes-mvp",
+  "version": "0.2.0",
+  "description": "MVP V1 — plateforme d'activités entre étudiants (IUT 2 Grenoble)",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node --disable-warning=ExperimentalWarning server.js --dev",
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "seed": "node --disable-warning=ExperimentalWarning seed.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/api.test.js",
+    "reports": "node --disable-warning=ExperimentalWarning scripts/reports.js",
+    "users": "node scripts/admin.js users",
+    "admin": "node scripts/admin.js",
+    "migrate-sqlite": "node --disable-warning=ExperimentalWarning scripts/migrate-sqlite-to-pg.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}
