@@ -339,7 +339,7 @@ function welcomeView() {
       ${wcard('cafe', 1, 'Café', 'Mardi · 17h30 · 4 participants', 'left:96px;top:166px;transform:rotate(3deg)')}
       ${wcard('cinema', 3, 'Cinéma', 'Samedi · 20h00 · 7 / 10', 'left:34px;top:240px;transform:rotate(-2deg)')}</div>
     <div class="stack" style="flex:1;padding:28px 24px 0;gap:12px"><h1 style="font-size:32px;line-height:38px">Élargis ton cercle social!</h1>
-      <p class="muted" style="font-size:16px;line-height:24px">Crée une activité ou rejoins celle d'un.e autre étudiant.es de l'IUT 2. Tu les connais déjà ou pas, peu importe.</p></div>
+      <p class="muted" style="font-size:16px;line-height:24px">Crée une activité ou rejoins celle d'un.e autre étudiant.es de ton campus. Tu les connais déjà ou pas, peu importe.</p></div>
     <div class="auth-foot"><a class="btn" href="#/register" style="min-height:54px">Créer un compte</a>
       <a class="btn ghost" href="#/login" style="min-height:54px;font-size:16px">J'ai déjà un compte</a>
       <p class="muted center" style="margin-top:4px"></p></div>`);
