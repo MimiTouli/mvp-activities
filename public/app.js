@@ -153,7 +153,7 @@ function card(a) {
 
 // ---------- accueil ----------
 async function homeView() {
-  setScreen(`${topbar(`<div class="loc">${icon('pin', 16)}IUT 2 Grenoble</div>`,
+  setScreen(`${topbar(`<div class="loc">${icon('pin', 16)}</div>`,
     `<a class="iconbtn" href="#/notifs" aria-label="Notifications">${icon('bell', 22)}<span class="badge" id="badge" hidden></span></a>`)}
     <div class="pad" style="padding-top:4px"><h1 class="title" style="margin-bottom:14px">Activités près de toi</h1>
       <label class="search">${icon('search', 20)}<span class="sr">Rechercher une activité</span>
