@@ -57,6 +57,12 @@ const CATS = {
   exterieur: { label: 'Extérieur', short: 'Extérieur', pal: 1 }, sorties: { label: 'Sorties', short: 'Sorties', pal: 0 },
   autre: { label: 'Autre', short: 'Autre', pal: 3 },
 };
+const FORMATIONS = [['TC', 'Techniques de Commercialisation (TC)'], ['CJ', 'Carrières Juridiques (CJ)'], ['CS', 'Carrières Sociales (CS)'],
+  ['GEA', 'GEA'], ['InfoCom', 'Information-Communication'], ['Info', 'Informatique'], ['SD', 'Science des Données']];
+const catIcon = (k, big) => { const c = CATS[k] || CATS.autre; const [bg, fg] = PAL[c.pal];
+  return `<div class="ico ${big ? 'lg' : ''}" style="background:${bg};color:${fg}">${icon(CATS[k] ? k : 'autre', big ? 28 : 24)}</div>`; };
+const avatar = (u, cls = '') => { const [bg, fg] = PAL[u.id % PAL.length];
+  return `<div class="avatar ${cls}" style="background:${bg};color:${fg}" aria-hidden="true">${esc((u.name || '?').charAt(0).toUpperCase())}</div>`; };
 
 // ---------- dates ----------
 const sod = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
