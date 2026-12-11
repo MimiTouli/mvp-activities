@@ -7,6 +7,15 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+function setTheme(t) { // 'auto', 'light' ou 'dark'
+  const r = document.documentElement;
+  try {
+    if (t === 'auto') { delete r.dataset.theme; localStorage.removeItem('theme'); }
+    else { r.dataset.theme = t; localStorage.setItem('theme', t); }
+  } catch { /* stockage indisponible */ }
+}
+const curTheme = () => { try { return localStorage.getItem('theme') || 'auto'; } catch { return 'auto'; } };
+
 async function api(path, { method = 'GET', body } = {}) {
   const opts = { method, credentials: 'same-origin' };
   if (method !== 'GET') { opts.headers = { 'Content-Type': 'application/json' }; opts.body = JSON.stringify(body ?? {}); }
@@ -49,7 +58,7 @@ const P = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>',
 };
 const icon = (n, s = 24, sw = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
-const PAL = [['#FBE9E3', '#9E2C14'], ['#DDF1EE', '#0B5F58'], ['#E8E7F8', '#3A3A8F'], ['#FBEBC8', '#7A4B00']];
+const PAL = [['#F8DDC2', '#8A4A10'], ['#C5E0F1', '#1B5A82'], ['#DADAD6', '#403D3D'], ['#F5E3B8', '#7A5300']];
 const CATS = {
   cafe: { label: 'Café / sorties', short: 'Café', pal: 1 }, cinema: { label: 'Cinéma / culture', short: 'Cinéma', pal: 3 },
   sport: { label: 'Sport', short: 'Sport', pal: 2 }, gaming: { label: 'Gaming', short: 'Gaming', pal: 0 },
@@ -57,8 +66,6 @@ const CATS = {
   exterieur: { label: 'Extérieur', short: 'Extérieur', pal: 1 }, sorties: { label: 'Sorties', short: 'Sorties', pal: 0 },
   autre: { label: 'Autre', short: 'Autre', pal: 3 },
 };
-const FORMATIONS = [['TC', 'Techniques de Commercialisation (TC)'], ['CJ', 'Carrières Juridiques (CJ)'], ['CS', 'Carrières Sociales (CS)'],
-  ['GEA', 'GEA'], ['InfoCom', 'Information-Communication'], ['Info', 'Informatique'], ['SD', 'Science des Données']];
 const catIcon = (k, big) => { const c = CATS[k] || CATS.autre; const [bg, fg] = PAL[c.pal];
   return `<div class="ico ${big ? 'lg' : ''}" style="background:${bg};color:${fg}">${icon(CATS[k] ? k : 'autre', big ? 28 : 24)}</div>`; };
 const avatar = (u, cls = '') => { const [bg, fg] = PAL[u.id % PAL.length];
@@ -209,14 +216,14 @@ async function activityView(id) {
         <div><div class="muted" style="font-weight:500">${esc(CATS[a.category].label)} · par ${esc(a.creator.name)}</div><h1 style="font-size:28px;line-height:34px">${esc(a.title)}</h1></div></div>
       ${a.cancelled ? '<div class="banner" style="margin:0">Cette activité a été annulée.</div>' : ''}
       <div class="panel">
-        <div class="line">${icon('cal', 20)}<span style="font-weight:600">${fullDate(d)}</span><span class="end" style="color:var(--coral);font-weight:600">${fmtTime(d)}</span></div>
+        <div class="line">${icon('cal', 20)}<span style="font-weight:600">${fullDate(d)}</span><span class="end" style="color:var(--accent-text);font-weight:600">${fmtTime(d)}</span></div>
         <div class="line">${icon('pin', 20)}<span>${esc(a.place)}</span></div></div>
       <div class="stack" style="gap:8px"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 class="h2">Places</h2>
         <div class="muted"><span class="display" style="font-size:20px;color:var(--ink)">${placesText(a)}</span> · ${left}</div></div>
         ${a.max_places ? `<div class="bar lg"><i style="width:${pct}%"></i></div>` : ''}</div>
       ${a.description ? `<div class="stack" style="gap:6px"><h2 class="h2">Description</h2><p style="line-height:22px;color:var(--text2);overflow-wrap:anywhere">${esc(a.description)}</p></div>` : ''}
       <div class="stack" style="gap:10px"><h2 class="h2">Participants</h2><div class="people">
-        ${a.participants.map((p) => `<button class="person" data-act="person" data-id="${p.id}" data-name="${esc(p.name)}" aria-label="${esc(p.name)}, ${esc(p.formation)}">${avatar(p)}<b>${esc(p.name)}</b><span>${esc(p.formation)}</span></button>`).join('')}</div></div>
+        ${a.participants.map((p) => `<button class="person" data-act="person" data-id="${p.id}" data-name="${esc(p.name)}" aria-label="${esc(p.name)}">${avatar(p)}<b>${esc(p.name)}</b></button>`).join('')}</div></div>
       <div class="stack" style="gap:8px"><h2 class="h2">Discussion</h2><div id="chat"></div></div>
     </div>
     ${cta ? `<div class="cta">${cta}</div>` : ''}`);
@@ -298,13 +305,16 @@ async function meView() {
   const u = state.user; const mine = new Set(u.interests);
   setScreen(`<div class="pad stack" style="gap:20px"><h1 class="title">Profil</h1>
     <div class="stack" style="align-items:center;gap:6px">${avatar(u, 'xl')}<div class="display" style="font-size:24px;margin-top:6px">${esc(u.name)}</div>
-      <div class="muted" style="font-size:14px">${esc(u.formation)} · IUT 2 Grenoble</div>
+      <div class="muted" style="font-size:14px">Campus UGA</div>
       ${u.verified ? `<span class="tag tag-ok" style="font-size:13px;padding:6px 12px">${icon('check', 16, 2.2)}Adresse universitaire</span>` : ''}</div>
     <div class="stack" style="gap:10px"><h2 class="kicker">Centres d'intérêt</h2><div class="chips wrap">
       ${Object.entries(CATS).map(([k, c]) => `<button class="chip ${mine.has(k) ? 'on indigo' : ''}" data-act="interest" data-v="${k}" aria-pressed="${mine.has(k)}">${c.short}</button>`).join('')}</div></div>
     <div class="stack" style="gap:10px"><h2 class="kicker">Activités</h2><div class="panel">
       <a class="line" href="#/mine" onclick="state.mineTab='joined'">Activités rejointes<span class="end">${icon('chev', 20)}</span></a>
       <a class="line" href="#/mine" onclick="state.mineTab='created'">Activités créées<span class="end">${icon('chev', 20)}</span></a></div></div>
+    <div class="stack" style="gap:10px"><h2 class="kicker">Apparence</h2><div class="seg" role="group">
+      ${[['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']].map(([v, l]) =>
+        `<button data-act="theme" data-v="${v}" class="${curTheme() === v ? 'on' : ''}" aria-pressed="${curTheme() === v}">${l}</button>`).join('')}</div></div>
     <div class="stack" style="gap:10px"><h2 class="kicker">Sécurité</h2><div class="panel">
       <button class="line" data-act="blocked">Utilisateurs bloqués<span class="end">${icon('chev', 20)}</span></button>
       <button class="line" data-act="rules">Règles d'utilisation<span class="end">${icon('chev', 20)}</span></button>
@@ -360,8 +370,7 @@ function registerView() {
   setScreen(`${authBack()}<form data-form="register" class="auth" novalidate><div class="auth-body" style="gap:16px;padding-top:16px">
       <div class="stack" style="gap:6px"><h1 style="font-size:30px;line-height:36px">Crée ton compte</h1><p class="muted" style="font-size:15px;line-height:22px">30 secondes, puis tu vois les activités.</p></div>
       <div class="field"><label for="a-name">Prénom</label><input class="input lg" id="a-name" name="name" maxlength="40" autocomplete="given-name" placeholder="Prénom"></div>
-      <div class="field"><label for="a-form">Formation</label><select class="input lg" id="a-form" name="formation">${FORMATIONS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
-      <div class="field"><label for="a-email">Adresse e-mail</label><input class="input lg" id="a-email" name="email" type="email" autocomplete="email" >
+      <div class="field"><label for="a-email">Adresse e-mail</label><input class="input lg" id="a-email" name="email" type="email" autocomplete="email" placeholder="prenom@etu.univ-grenoble-alpes.fr">
         <div class="row" style="gap:6px;font-size:13px;line-height:18px;color:var(--teal-fg);align-items:flex-start"><span style="flex:none;margin-top:1px">${icon('check', 16, 2.2)}</span>Elle sert à te connecter et à récupérer ton mot de passe. Les autres ne la voient pas.</div></div>
       <div class="field"><label for="a-pass">Mot de passe</label><input class="input lg" id="a-pass" name="password" type="password" autocomplete="new-password" placeholder="8 caractères minimum"></div>
       <div id="a-err" class="err" hidden></div></div>
@@ -414,6 +423,7 @@ const A = window.__actions = {
   'pick-cat': (el) => { window.__form.category = el.dataset.v; $('#cats').querySelectorAll('.chip').forEach((c) => { const on = c === el; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); }); },
   'pick-places': (el) => { window.__form.places = el.dataset.v; $('#places').querySelectorAll('.chip').forEach((c) => { const on = c === el; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
     const o = $('#f-other'); o.hidden = el.dataset.v !== 'other'; if (!o.hidden) o.focus(); },
+  theme: (el) => { setTheme(el.dataset.v); meView(); },
   logout: async () => { await api('/logout', { method: 'POST' }).catch(() => {}); state.user = null; notifSeen = null; setBadge(0); go('/welcome'); },
   edit: () => go('/edit/' + window.__activity.id),
   share: async () => {
@@ -455,7 +465,7 @@ const A = window.__actions = {
   },
   blocked: async () => {
     try { const bl = await api('/blocks');
-      openSheet(`<h2>Utilisateurs bloqués</h2>${bl.length ? bl.map((b) => `<div class="row">${avatar(b)}<div class="grow"><b>${esc(b.name)}</b><div class="muted">${esc(b.formation)}</div></div>
+      openSheet(`<h2>Utilisateurs bloqués</h2>${bl.length ? bl.map((b) => `<div class="row">${avatar(b)}<div class="grow"><b>${esc(b.name)}</b></div>
         <button class="btn ghost sm" data-act="unblock" data-id="${b.id}">Débloquer</button></div>`).join('') : '<p class="muted">Tu n\'as bloqué personne.</p>'}
         <button class="btn ghost" data-act="close-sheet-btn">Fermer</button>`); } catch (e) { fail(e); }
   },
@@ -475,12 +485,12 @@ function reportSheet(target, title) {
 }
 const PRIVACY_HTML = (contact) => `<h2>Confidentialité et mes données</h2>
   <div class="stack" style="gap:10px;font-size:14px;line-height:21px">
-  <p><b>Ce que nous enregistrons :</b> ton prénom, ta formation, ton adresse e-mail, ton mot de passe (stocké chiffré, personne ne peut le lire), tes centres d'intérêt, les activités que tu crées ou rejoins, tes messages dans les discussions, et les signalements ou blocages que tu fais.</p>
+  <p><b>Ce que nous enregistrons :</b> ton prénom, ton adresse e-mail, ton mot de passe (stocké chiffré, personne ne peut le lire), tes centres d'intérêt, les activités que tu crées ou rejoins, tes messages dans les discussions, et les signalements ou blocages que tu fais.</p>
   <p><b>À quoi ça sert :</b> uniquement à faire fonctionner l'appli (te connecter, te montrer les activités, discuter avec les participants) et à la modérer. Nous ne vendons rien et ne faisons pas de publicité.</p>
-  <p><b>Qui voit quoi :</b> les autres étudiants voient ton prénom et ta formation. Ton e-mail n'est jamais affiché aux autres. Seuls les participants d'une activité lisent sa discussion. Les administrateurs peuvent consulter les données pour la modération (signalements, comptes bannis).</p>
+  <p><b>Qui voit quoi :</b> les autres étudiants voient ton prénom. Ton e-mail n'est jamais affiché aux autres. Seuls les participants d'une activité lisent sa discussion. Les administrateurs peuvent consulter les données pour la modération (signalements, comptes bannis).</p>
   <p><b>Combien de temps :</b> tant que ton compte existe. Tu peux le supprimer à tout moment depuis ton profil : ton compte, tes participations, tes messages et tes signalements sont alors effacés, et les activités à venir que tu organisais sont annulées (les participants sont prévenus). Les connexions expirent au bout de 30 jours.</p>
   <p><b>Hébergement :</b> les données sont stockées chez des prestataires techniques (base de données Supabase, hébergement du site, envoi d'e-mails) qui peuvent être situés hors de France.</p>
- </p>
+  ${contact ? `<p><b>Contact :</b> ${esc(contact)}</p>` : ''}
   <p><b>Sécurité :</b> si une personne ou une activité te met mal à l'aise, signale-la ou bloque-la depuis l'appli. Retrouve-toi toujours dans un lieu public.</p></div>
   <button class="btn ghost" data-act="close-sheet-btn">Fermer</button>`;
 A.privacy = async () => {

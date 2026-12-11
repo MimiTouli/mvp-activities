@@ -31,7 +31,6 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 
 const MAX_UPCOMING = 10; // activités à venir qu'un même étudiant peut organiser en même temps
 const CATEGORIES = ['cafe', 'cinema', 'sport', 'gaming', 'jeux', 'revisions', 'exterieur', 'sorties', 'autre'];
-const FORMATIONS = ['CJ', 'CS', 'GEA', 'InfoCom', 'Info', 'SD', 'TC'];
 
 // ---------- utilitaires ----------
 class HttpError extends Error {
@@ -96,7 +95,7 @@ async function currentUser(req) {
   return (await db.get('SELECT u.*, s.created_at AS session_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.created_at > ? AND u.banned = 0', [token, since])) || null;
 }
 function publicUser(u) {
-  return { id: u.id, name: u.name, formation: u.formation };
+  return { id: u.id, name: u.name };
 }
 function me(u) {
   return { ...publicUser(u), email: u.email, verified: !!u.verified, interests: JSON.parse(u.interests) };
@@ -120,7 +119,7 @@ const optInt = (v) => { if (!v) return null; const n = Number(v); if (!Number.is
 // ---------- lecture d'activités ----------
 // Le premier « ? » est l'identifiant de l'utilisateur qui regarde (champ « joined »).
 const ACTIVITY_SELECT = `
-  SELECT a.*, u.name AS creator_name, u.formation AS creator_formation,
+  SELECT a.*, u.name AS creator_name,
     CAST((SELECT COUNT(*) FROM participants p WHERE p.activity_id = a.id) AS INTEGER) AS count,
     CASE WHEN EXISTS(SELECT 1 FROM participants p WHERE p.activity_id = a.id AND p.user_id = ?) THEN 1 ELSE 0 END AS joined
   FROM activities a JOIN users u ON u.id = a.creator_id`;
@@ -129,7 +128,7 @@ function shapeActivity(r) {
   return {
     id: r.id, title: r.title, category: r.category, starts_at: r.starts_at, place: r.place,
     max_places: r.max_places, description: r.description, cancelled: !!r.cancelled,
-    creator: { id: r.creator_id, name: r.creator_name, formation: r.creator_formation },
+    creator: { id: r.creator_id, name: r.creator_name },
     count: r.count, joined: !!r.joined, full: r.max_places != null && r.count >= r.max_places,
   };
 }
@@ -155,11 +154,9 @@ route('POST', '/api/register', async (req, res, { req: rq, body }) => {
   const email = str(body.email, 120, 'e-mail').toLowerCase();
   const password = str(body.password, 200, 'mot de passe');
   const name = str(body.name, 40, 'prénom');
-  const formation = str(body.formation, 20, 'formation');
   if (body.accepted !== true) throw bad('Accepte les règles d\'utilisation et la politique de confidentialité pour continuer');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('E-mail invalide');
   if (password.length < 8) throw bad('Mot de passe : 8 caractères minimum');
-  if (!FORMATIONS.includes(formation)) throw bad('Formation invalide');
   const domainOk = (ALLOW_ALL ? UNIV_DOMAINS : ALLOWED_DOMAINS).some((d) => email.endsWith('@' + d));
   if (!DEV && !ALLOW_ALL && !domainOk) throw bad('Utilise ton adresse universitaire (ex. prenom.nom@etu.univ-grenoble-alpes.fr)');
   if (await db.get('SELECT 1 AS x FROM users WHERE email = ?', [email])) throw bad('Un compte existe déjà avec cet e-mail');
@@ -168,7 +165,7 @@ route('POST', '/api/register', async (req, res, { req: rq, body }) => {
   let id;
   try {
     id = await db.insert('INSERT INTO users (email, pass_hash, salt, name, formation, verified, terms_accepted_at, email_confirmed) VALUES (?,?,?,?,?,?,?,?)',
-      [email, hashPassword(password, salt), salt, name, formation, domainOk ? 1 : 0, new Date().toISOString(), needVerify() ? 0 : 1]);
+      [email, hashPassword(password, salt), salt, name, '', domainOk ? 1 : 0, new Date().toISOString(), needVerify() ? 0 : 1]);
   } catch (e) {
     if (/unique|23505/i.test(String(e.message) + String(e.code))) throw bad('Un compte existe déjà avec cet e-mail'); // deux inscriptions simultanées
     throw e;
@@ -275,14 +272,12 @@ route('DELETE', '/api/me', async (req, res, { user, body }) => {
 
 route('PATCH', '/api/me', async (req, res, { user, body }) => {
   const name = body.name !== undefined ? str(body.name, 40, 'prénom') : user.name;
-  const formation = body.formation !== undefined ? str(body.formation, 20, 'formation') : user.formation;
-  if (!FORMATIONS.includes(formation)) throw bad('Formation invalide');
   let interests = JSON.parse(user.interests);
   if (body.interests !== undefined) {
     if (!Array.isArray(body.interests) || body.interests.some((c) => !CATEGORIES.includes(c))) throw bad('Centres d\'intérêt invalides');
     interests = [...new Set(body.interests)];
   }
-  await db.run('UPDATE users SET name = ?, formation = ?, interests = ? WHERE id = ?', [name, formation, JSON.stringify(interests), user.id]);
+  await db.run('UPDATE users SET name = ?, interests = ? WHERE id = ?', [name, JSON.stringify(interests), user.id]);
   return me(await db.get('SELECT * FROM users WHERE id = ?', [user.id]));
 });
 
@@ -321,7 +316,7 @@ route('GET', '/api/activities/:id', async (req, res, { user, params }) => {
   const r = await loadActivity(db, params.id, user.id);
   const hidden = new Set(await blockedIds(db, user.id));
   if (hidden.has(r.creator_id)) throw new HttpError(404, 'Activité introuvable');
-  const participants = (await db.all(`SELECT u.id, u.name, u.formation FROM participants p JOIN users u ON u.id = p.user_id
+  const participants = (await db.all(`SELECT u.id, u.name FROM participants p JOIN users u ON u.id = p.user_id
     WHERE p.activity_id = ? ORDER BY p.joined_at`, [r.id])).filter((p) => !hidden.has(p.id));
   return { ...shapeActivity(r), is_creator: r.creator_id === user.id, participants };
 });
@@ -479,7 +474,7 @@ route('POST', '/api/reports', async (req, res, { user, body }) => {
 });
 
 route('GET', '/api/blocks', (req, res, { user }) =>
-  db.all('SELECT u.id, u.name, u.formation FROM blocks b JOIN users u ON u.id = b.blocked_id WHERE b.blocker_id = ?', [user.id]));
+  db.all('SELECT u.id, u.name FROM blocks b JOIN users u ON u.id = b.blocked_id WHERE b.blocker_id = ?', [user.id]));
 
 route('POST', '/api/blocks', async (req, res, { user, body }) => {
   const uid = optInt(body.user_id);
@@ -507,7 +502,7 @@ route('POST', '/api/notifications/read', async (req, res, { user }) => {
 // 5 minutes empêche aussi l'hébergeur et Supabase de mettre le projet en veille.
 route('GET', '/api/health', async () => { await db.get('SELECT 1 AS ok'); return { ok: true }; }, { auth: false });
 
-route('GET', '/api/meta', () => ({ categories: CATEGORIES, formations: FORMATIONS, contact: process.env.CONTACT_EMAIL || null }), { auth: false });
+route('GET', '/api/meta', () => ({ categories: CATEGORIES, contact: process.env.CONTACT_EMAIL || null }), { auth: false });
 
 // ---------- serveur ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
