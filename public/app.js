@@ -370,7 +370,7 @@ function registerView() {
   setScreen(`${authBack()}<form data-form="register" class="auth" novalidate><div class="auth-body" style="gap:16px;padding-top:16px">
       <div class="stack" style="gap:6px"><h1 style="font-size:30px;line-height:36px">Crée ton compte</h1><p class="muted" style="font-size:15px;line-height:22px">30 secondes, puis tu vois les activités.</p></div>
       <div class="field"><label for="a-name">Prénom</label><input class="input lg" id="a-name" name="name" maxlength="40" autocomplete="given-name" placeholder="Prénom"></div>
-      <div class="field"><label for="a-email">Adresse e-mail</label><input class="input lg" id="a-email" name="email" type="email" autocomplete="email" placeholder="prenom@etu.univ-grenoble-alpes.fr">
+      <div class="field"><label for="a-email">Adresse e-mail</label><input class="input lg" id="a-email" name="email" type="email" autocomplete="email" >
         <div class="row" style="gap:6px;font-size:13px;line-height:18px;color:var(--teal-fg);align-items:flex-start"><span style="flex:none;margin-top:1px">${icon('check', 16, 2.2)}</span>Elle sert à te connecter et à récupérer ton mot de passe. Les autres ne la voient pas.</div></div>
       <div class="field"><label for="a-pass">Mot de passe</label><input class="input lg" id="a-pass" name="password" type="password" autocomplete="new-password" placeholder="8 caractères minimum"></div>
       <div id="a-err" class="err" hidden></div></div>
