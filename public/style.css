@@ -162,7 +162,10 @@ textarea.input{height:88px;padding:12px 14px;resize:none;line-height:21px}
 
 /* bienvenue / connexion / inscription */
 .wel-hero{position:relative;height:340px;flex:none;overflow:hidden;background:linear-gradient(135deg,var(--hero-a),var(--hero-b))}
-.wel-logo{position:absolute;left:24px;top:28px;width:36px;height:36px;border-radius:12px;background:var(--coral);color:var(--on-accent);display:flex;align-items:center;justify-content:center}
+.wel-logo{position:absolute;left:24px;top:22px;width:140px;height:46px;background:url(/logo.png) left center/contain no-repeat}
+.wel-logo svg{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wel-logo{background-image:url(/logo-dark.png)}}
+:root[data-theme="dark"] .wel-logo{background-image:url(/logo-dark.png)}
 .wel-card{position:absolute;width:256px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 20px rgba(64,61,61,.10)}
 .auth{flex:1;display:flex;flex-direction:column;min-height:0}
 .auth-body{flex:1;padding:24px 24px 0;display:flex;flex-direction:column;gap:20px}

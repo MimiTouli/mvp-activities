@@ -1,28 +1,31 @@
 {
-  "name": "Activités étudiantes",
-  "short_name": "Activités",
-  "description": "Crée ou rejoins des activités avec d'autres étudiants.",
+  "name": "LINKZ",
+  "short_name": "LINKZ",
+  "description": "Crée ou rejoins des activités avec d'autres étudiants du campus UGA.",
+  "lang": "fr",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#DCEBF5",
   "theme_color": "#DCEBF5",
-  "lang": "fr",
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
       "src": "/icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
