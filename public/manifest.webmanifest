@@ -1,7 +1,7 @@
 {
-  "name": "LINKZ",
-  "short_name": "LINKZ",
-  "description": "Crée ou rejoins des activités avec d'autres étudiants du campus UGA.",
+  "name": "Linkz",
+  "short_name": "Linkz",
+  "description": "Crée ou rejoins des activités avec d'autres personnes !",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
